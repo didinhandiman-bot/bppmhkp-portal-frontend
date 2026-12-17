@@ -20,6 +20,7 @@ import type {
   KpiCards,
   KpiSummaryResponse,
   MonthlyTrendItem,
+  TopCommoditiesTradersResponse,
   TopDestinationItem,
 } from '../types/export';
 
@@ -165,4 +166,48 @@ export const fetchTopDestinations = async (
       sharePersentase: pickNumber(item, ['sharePersentase']),
     };
   });
+};
+
+/**
+ * `GET /top-commodities-traders` — Top komoditas + trader berdasarkan nilai
+ * ekspor. Filter yang dikirim hanya periode dan UPT (komponen pemanggil
+ * memakai `useMatrixData` yang memang membatasi query ke tiga field itu).
+ */
+export const fetchTopCommoditiesTraders = async (
+  filters: FilterParams = {}
+): Promise<TopCommoditiesTradersResponse> => {
+  const res = await SMKHP_API.get<ApiResponse<unknown>>('/top-commodities-traders', {
+    params: toParams(filters),
+  });
+  const root = asRecord(unwrap(res.data, 'Top komoditas dan trader'));
+  const periode = asRecord(root.periode);
+
+  return {
+    periode: {
+      startDate: typeof periode.startDate === 'string' ? periode.startDate : null,
+      endDate: typeof periode.endDate === 'string' ? periode.endDate : null,
+    },
+    topKomoditas: asArray(root.topKomoditas).map((row) => {
+      const item = asRecord(row);
+      return {
+        nama: String(item.nama ?? ''),
+        totalNilaiRupiah: pickNumber(item, ['totalNilaiRupiah']),
+        totalNettoKg: pickNumber(item, ['totalNettoKg']),
+        totalNettoTon: pickNumber(item, ['totalNettoTon']),
+        sharePersentase: pickNumber(item, ['sharePersentase']),
+      };
+    }),
+    topTrader: asArray(root.topTrader).map((row) => {
+      const item = asRecord(row);
+      return {
+        kode_trader: String(item.kode_trader ?? ''),
+        nama_trader: String(item.nama_trader ?? ''),
+        totalNilaiRupiah: pickNumber(item, ['totalNilaiRupiah']),
+        totalNettoKg: pickNumber(item, ['totalNettoKg']),
+        totalNettoTon: pickNumber(item, ['totalNettoTon']),
+        totalDokumenAju: pickNumber(item, ['totalDokumenAju']),
+        sharePersentase: pickNumber(item, ['sharePersentase']),
+      };
+    }),
+  };
 };

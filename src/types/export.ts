@@ -85,3 +85,40 @@ export interface TopDestinationItem {
   /** Pangsa terhadap total, persen. */
   sharePersentase: number;
 }
+
+/** Satu baris peringkat komoditas pada kartu Top Komoditas. */
+export interface TopCommodityItem {
+  /** Label komoditas kanonik hasil `groupProduct`, mis. "Udang", "Tuna-Cakalang". */
+  nama: string;
+  totalNilaiRupiah: number;
+  /** Tonase dalam kilogram. */
+  totalNettoKg: number;
+  /** Tonase dalam ton (sudah dikonversi backend). */
+  totalNettoTon: number;
+  /** Pangsa terhadap total nilai top-N, persen. */
+  sharePersentase: number;
+}
+
+/** Satu baris peringkat trader/eksportir pada kartu Top Trader. */
+export interface TopTraderItem {
+  kode_trader: string;
+  nama_trader: string;
+  totalNilaiRupiah: number;
+  /** Tonase dalam kilogram. */
+  totalNettoKg: number;
+  /** Tonase dalam ton (sudah dikonversi backend). */
+  totalNettoTon: number;
+  totalDokumenAju: number;
+  /** Pangsa terhadap total nilai top-N, persen. */
+  sharePersentase: number;
+}
+
+/** Respons `GET /top-commodities-traders`. */
+export interface TopCommoditiesTradersResponse {
+  periode: {
+    startDate: string | null;
+    endDate: string | null;
+  };
+  topKomoditas: TopCommodityItem[];
+  topTrader: TopTraderItem[];
+}

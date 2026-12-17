@@ -18,7 +18,15 @@ interface AnalyticsSectionProps {
 
 /** Judul panel di dalam kontainer analitik. */
 function PanelTitle({ children }: { children: string }) {
-  return <h3 className="mb-4 text-sm font-semibold text-slate-800">{children}</h3>;
+  return (
+    <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-800">
+      <span
+        className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-400"
+        aria-hidden="true"
+      />
+      {children}
+    </h3>
+  );
 }
 
 /** Kerangka placeholder satu panel saat data belum tersedia. */

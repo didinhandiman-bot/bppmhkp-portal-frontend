@@ -1,3 +1,4 @@
+import { LayoutDashboard } from 'lucide-react';
 import { toErrorMessage } from '../utils/errors';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DashboardFilterBar from '../components/dashboard/DashboardFilterBar';
@@ -150,12 +151,17 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard Ringkasan</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Ringkasan eksekutif lintas pilar {user?.nama ? `untuk ${user.nama}` : ''}
-          : ekspor, sertifikasi pasca panen, dan sertifikasi primer.
-        </p>
+      <header className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm shadow-blue-500/25">
+          <LayoutDashboard className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard Ringkasan</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Ringkasan eksekutif lintas pilar {user?.nama ? `untuk ${user.nama}` : ''}
+            : ekspor, sertifikasi pasca panen, dan sertifikasi primer.
+          </p>
+        </div>
       </header>
 
       <DashboardFilterBar

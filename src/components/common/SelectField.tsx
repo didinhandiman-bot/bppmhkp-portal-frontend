@@ -5,6 +5,8 @@ export interface SelectFieldProps {
   /** Prefix unik untuk `id`/`htmlFor`; mencegah tabrakan antar halaman. */
   idPrefix: string;
   label: string;
+  /** Ikon opsional di samping label. */
+  icon?: ReactNode;
   value: string;
   onChange: (value: string) => void;
   options: ReadonlyArray<{ value: string; label: string }>;
@@ -27,6 +29,7 @@ const SELECT_CLASS =
 export default function SelectField({
   idPrefix,
   label,
+  icon,
   value,
   onChange,
   options,
@@ -50,8 +53,9 @@ export default function SelectField({
     <div className={`flex min-w-[9rem] flex-col gap-1.5 ${className}`}>
       <label
         htmlFor={controlId}
-        className="text-xs font-semibold uppercase tracking-wide text-slate-500"
+        className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"
       >
+        {icon ? <span className="text-slate-400">{icon}</span> : null}
         {label}
       </label>
       <div className="relative">

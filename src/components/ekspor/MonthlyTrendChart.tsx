@@ -1,9 +1,9 @@
 import {
+  Area,
   Bar,
   CartesianGrid,
   ComposedChart,
   Legend,
-  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -18,10 +18,10 @@ interface MonthlyTrendChartProps {
   data: MonthlyTrendItem[];
 }
 
-/** Warna batang tonase (aksen blue-600, selaras dengan portal). */
-const BAR_COLOR = '#2563eb';
-/** Warna garis nilai rupiah. */
-const LINE_COLOR = '#0f172a';
+/** Warna batang tonase (navy/slate-blue khas sidebar). */
+const BAR_COLOR = '#0F3D68';
+/** Warna garis/area nilai rupiah (emerald/teal). */
+const AREA_COLOR = '#10B981';
 /** Tinggi area chart agar `ResponsiveContainer` punya acuan ukuran. */
 const CHART_HEIGHT = 320;
 
@@ -104,11 +104,11 @@ function MonthlyTrendTooltip({ active, payload }: TooltipContentProps) {
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs shadow-md">
+    <div className="rounded-xl border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur-sm">
       <p className="mb-2 font-semibold text-slate-900">{row.namaBulan}</p>
 
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between gap-6">
           <span className="flex items-center gap-1.5 text-slate-500">
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: BAR_COLOR }} />
             Tonase
@@ -118,15 +118,15 @@ function MonthlyTrendTooltip({ active, payload }: TooltipContentProps) {
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center justify-between gap-6">
           <span className="flex items-center gap-1.5 text-slate-500">
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: LINE_COLOR }} />
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: AREA_COLOR }} />
             Nilai Ekspor
           </span>
           <span className="font-semibold text-slate-900">{formatRupiah(row.totalNilaiRupiah)}</span>
         </div>
 
-        <div className="mt-1 flex items-center justify-between gap-4 border-t border-slate-100 pt-1 text-slate-500">
+        <div className="mt-1 flex items-center justify-between gap-6 border-t border-slate-100 pt-1.5 text-slate-500">
           <span>Dokumen HC</span>
           <span className="font-medium text-slate-700">
             {new Intl.NumberFormat('id-ID').format(row.totalDokumenHc)}
@@ -138,8 +138,8 @@ function MonthlyTrendTooltip({ active, payload }: TooltipContentProps) {
 }
 
 /**
- * Dual-axis chart: batang untuk volume tonase (sumbu kiri) dan
- * garis untuk nilai rupiah (sumbu kanan).
+ * Dual-axis chart: batang bergradasi untuk volume tonase (sumbu kiri) dan
+ * area emerald untuk nilai rupiah (sumbu kanan).
  */
 export default function MonthlyTrendChart({ data }: MonthlyTrendChartProps) {
   const rows = toChartRows(data);
@@ -156,13 +156,24 @@ export default function MonthlyTrendChart({ data }: MonthlyTrendChartProps) {
     <div style={{ height: CHART_HEIGHT }}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+          <defs>
+            <linearGradient id="tonaseGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0F3D68" stopOpacity={0.92} />
+              <stop offset="100%" stopColor="#0284C7" stopOpacity={0.28} />
+            </linearGradient>
+            <linearGradient id="nilaiGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={AREA_COLOR} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={AREA_COLOR} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+
+          <CartesianGrid stroke="#F1F5F9" strokeDasharray="4 4" vertical={false} />
 
           <XAxis
             dataKey="labelSumbu"
             tick={{ fontSize: 12, fill: '#64748b' }}
             tickLine={false}
-            axisLine={{ stroke: '#e2e8f0' }}
+            axisLine={false}
           />
 
           <YAxis
@@ -198,20 +209,21 @@ export default function MonthlyTrendChart({ data }: MonthlyTrendChartProps) {
             yAxisId="tonase"
             dataKey="totalNettoTon"
             name="Tonase (Ton)"
-            fill={BAR_COLOR}
-            radius={[4, 4, 0, 0]}
-            maxBarSize={38}
+            fill="url(#tonaseGradient)"
+            radius={[6, 6, 0, 0]}
+            barSize={28}
           />
 
-          <Line
+          <Area
             yAxisId="rupiah"
             type="monotone"
             dataKey="totalNilaiRupiah"
             name="Nilai Ekspor (Rp)"
-            stroke={LINE_COLOR}
-            strokeWidth={2}
-            dot={{ r: 3, fill: LINE_COLOR }}
-            activeDot={{ r: 5 }}
+            stroke={AREA_COLOR}
+            strokeWidth={3}
+            fill="url(#nilaiGradient)"
+            dot={{ r: 4, fill: AREA_COLOR, stroke: '#fff', strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: AREA_COLOR, stroke: '#fff', strokeWidth: 2 }}
           />
         </ComposedChart>
       </ResponsiveContainer>

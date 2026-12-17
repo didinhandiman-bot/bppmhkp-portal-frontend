@@ -19,8 +19,9 @@ export const HeroSection = () => {
 
         {/* Heading */}
         <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white leading-tight transition-colors">
-          Selamat Datang di Portal Resmi <br className="hidden md:inline" />
-          <span className="text-blue-600 dark:text-blue-400">BPPMHKP</span>
+          Selamat Datang di Portal Data <br className="hidden md:inline" />
+          <span className="text-[#3B82F6]">BPP</span>
+          <span className="text-[#F26522]">MHKP</span>
         </h1>
 
         {/* Deskripsi */}

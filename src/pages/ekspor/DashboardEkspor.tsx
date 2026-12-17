@@ -4,6 +4,7 @@ import DestinationsByProductView from '../../components/ekspor/DestinationsByPro
 import FilterBar from '../../components/ekspor/FilterBar';
 import KpiSection from '../../components/ekspor/KpiSection';
 import ProductsByDestinationView from '../../components/ekspor/ProductsByDestinationView';
+import TopCommoditiesTradersSection from '../../components/ekspor/TopCommoditiesTradersSection';
 import {
   fetchKpiSummary,
   fetchMonthlyTrends,
@@ -207,6 +208,12 @@ export const DashboardEkspor: React.FC = () => {
             isLoading={isLoading}
             errorMessage={errorMessage}
             onRetry={handleRetry}
+          />
+
+          <TopCommoditiesTradersSection
+            startDate={effectiveFilters.startDate}
+            endDate={effectiveFilters.endDate}
+            kd_upt={effectiveFilters.kd_upt}
           />
         </div>
       ) : null}

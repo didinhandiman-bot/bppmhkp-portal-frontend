@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { Building2, CalendarDays, Filter, RotateCcw } from 'lucide-react';
 import SelectField from '../common/SelectField';
 import {
   DASHBOARD_DATE_PRESETS,
@@ -27,7 +27,7 @@ export interface DashboardFilterBarProps {
 }
 
 const INPUT_DATE_CLASS =
-  'rounded-lg border border-slate-300 bg-white py-2 px-3 text-sm font-medium text-slate-800 shadow-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100';
+  'rounded-xl border border-slate-300 bg-white py-2 px-3 text-sm font-medium tabular-nums text-slate-800 shadow-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100';
 
 /**
  * Baris filter dashboard: preset rentang tanggal dan cakupan UPT.
@@ -65,12 +65,18 @@ export default function DashboardFilterBar({
   return (
     <section
       aria-label="Filter dashboard"
-      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm"
     >
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+        Filter Periode &amp; Wilayah
+      </div>
+
       <div className="flex flex-wrap items-end gap-3">
         <SelectField
           idPrefix="dashboard-filter"
           label="Periode"
+          icon={<CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />}
           value={preset}
           onChange={(value) => onPresetChange(value as DashboardDatePreset)}
           options={DASHBOARD_DATE_PRESETS.map((option) => ({
@@ -85,8 +91,9 @@ export default function DashboardFilterBar({
             <div className="flex min-w-[9rem] flex-col gap-1.5">
               <label
                 htmlFor="dashboard-filter-mulai"
-                className="text-xs font-semibold uppercase tracking-wide text-slate-500"
+                className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"
               >
+                <CalendarDays className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                 Mulai
               </label>
               <input
@@ -101,8 +108,9 @@ export default function DashboardFilterBar({
             <div className="flex min-w-[9rem] flex-col gap-1.5">
               <label
                 htmlFor="dashboard-filter-selesai"
-                className="text-xs font-semibold uppercase tracking-wide text-slate-500"
+                className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500"
               >
+                <CalendarDays className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                 Selesai
               </label>
               <input
@@ -117,11 +125,13 @@ export default function DashboardFilterBar({
           </>
         ) : (
           <div className="flex min-w-[13rem] flex-col gap-1.5">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <CalendarDays className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
               Periode Aktif
             </span>
-            <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm font-medium tabular-nums text-slate-700">
-              {startDate || '—'} s.d. {endDate || '—'}
+            <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium tabular-nums text-slate-700">
+              <CalendarDays className="h-4 w-4 text-blue-500" aria-hidden="true" />
+              {startDate || '—'} <span className="text-slate-400">s.d.</span> {endDate || '—'}
             </p>
           </div>
         )}
@@ -129,6 +139,7 @@ export default function DashboardFilterBar({
         <SelectField
           idPrefix="dashboard-filter"
           label="UPT"
+          icon={<Building2 className="h-3.5 w-3.5" aria-hidden="true" />}
           value={uptId}
           onChange={onUptChange}
           isBusy={isLoadingUpt}
@@ -145,7 +156,7 @@ export default function DashboardFilterBar({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Reset Filter

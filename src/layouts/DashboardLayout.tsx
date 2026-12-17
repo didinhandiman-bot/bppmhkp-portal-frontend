@@ -81,7 +81,7 @@ export const DashboardLayout = () => {
               isCollapsed ? 'md:hidden' : ''
             }`}
           >
-            SISTEM INFORMASI &amp; ANALITIK PELAYANAN MUTU
+            SISTEM INFORMASI &amp; ANALITIK PELAYANAN MUTU PERIKANAN
           </p>
         </div>
 
