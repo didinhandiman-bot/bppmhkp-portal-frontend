@@ -19,8 +19,13 @@ export interface AuthContextValue {
   isAuthorized: boolean;
   /** Role user yang terbaca, atau `null` bila belum login / tidak terbaca. */
   roleId: number | null;
-  /** True selama request login berjalan. */
+  /** True saat request login berjalan. */
   isLoading: boolean;
+  /**
+   * True selama validasi sesi awal (`GET /auth/me`) berjalan. Route guard
+   * menunggu nilai ini selesai sebelum memutuskan redirect/akses.
+   */
+  isInitializing: boolean;
   /**
    * Melempar bila login ditolak. Mengembalikan user yang baru Ceram-auth
    * (bukan `void`) supaya pemanggil bisa memeriksa role dari nilai segar —

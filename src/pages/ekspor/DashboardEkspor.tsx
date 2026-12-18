@@ -11,9 +11,10 @@ import {
   fetchTopDestinations,
 } from '../../services/exportService';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useAuth } from '../../hooks/useAuth';
 import { getDefaultDateRange } from '../../utils/dateRange';
 import { toErrorMessage } from '../../utils/errors';
-import { normalizeKdUpt } from '../../utils/uptCode';
+import { isNationalUser, resolveUptFilter } from '../../utils/uptScope';
 import type {
   FilterParams,
   KpiSummaryResponse,
@@ -57,6 +58,8 @@ interface DashboardState {
  * nilai `search` yang didebounce sebelum dikirim ke API.
  */
 export const DashboardEkspor: React.FC = () => {
+  const { user } = useAuth();
+  const nationalAccess = isNationalUser(user);
   const [filters, setFilters] = useState<FilterParams>(() => getDefaultDateRange());
   const [activeView, setActiveView] = useState<ViewKey>('dashboard');
 
@@ -68,20 +71,22 @@ export const DashboardEkspor: React.FC = () => {
    * kunci lama yang sudah tidak berlaku.
    */
   const searchForApi = (filters.search ?? '').trim() === '' ? '' : debouncedSearch;
+  const scopedUpt = resolveUptFilter(user, filters.kd_upt);
 
   /**
    * Filter efektif untuk API: nilai kosong dibuang, `search` memakai versi
-   * hasil debounce, dan `kd_upt` dinormalkan ke kode master.
+   * hasil debounce, dan `kd_upt` mengikuti scope user (nasional: pilihan UI;
+   * non-nasional: selalu UPT akun).
    */
   const effectiveFilters = useMemo<FilterParams>(() => {
     const result: FilterParams = {};
     if (filters.startDate) result.startDate = filters.startDate;
     if (filters.endDate) result.endDate = filters.endDate;
-    if (filters.kd_upt) result.kd_upt = normalizeKdUpt(filters.kd_upt);
+    if (scopedUpt) result.kd_upt = scopedUpt;
     const trimmed = searchForApi.trim();
     if (trimmed !== '') result.search = trimmed;
     return result;
-  }, [filters.startDate, filters.endDate, filters.kd_upt, searchForApi]);
+  }, [filters.startDate, filters.endDate, scopedUpt, searchForApi]);
 
   /**
    * State hasil fetch. Sengaja tidak menyimpan flag `isLoading` terpisah:
@@ -166,6 +171,8 @@ export const DashboardEkspor: React.FC = () => {
       <FilterBar
         filters={filters}
         onFilterChange={setFilters}
+        allowNational={nationalAccess}
+        scopedUpt={scopedUpt}
         isFetching={isRefetching}
       />
 

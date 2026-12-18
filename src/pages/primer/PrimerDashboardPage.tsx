@@ -2,6 +2,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { fetchMasterUptOptions } from '../../services/smkhpService';
 import type { UptOption } from '../../types/upt';
 import { toErrorMessage } from '../../utils/errors';
+import { isNationalUser, resolveUptFilter } from '../../utils/uptScope';
 import SelectField from '../../components/common/SelectField';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -139,9 +140,9 @@ function BadgeHasil({ v }: { v: string | null | undefined }) {
 export const PrimerDashboardPage: React.FC = () => {
   const location = useLocation();
   const { user } = useAuth();
-  const nationalAccess = user?.isNationalAccess === true;
+  const nationalAccess = isNationalUser(user);
   const [selectedUpt, setSelectedUpt] = useState('');
-  const uptId = nationalAccess ? selectedUpt : user?.kdUnit ?? '';
+  const uptId = resolveUptFilter(user, selectedUpt) ?? '';
   const [uptOptions, setUptOptions] = useState<UptOption[]>([]);
   const [uptError, setUptError] = useState<string | null>(null);
   const [uptLoading, setUptLoading] = useState(true);

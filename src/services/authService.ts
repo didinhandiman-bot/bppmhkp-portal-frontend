@@ -5,6 +5,7 @@ import API, {
   readToken,
 } from './api';
 import type {
+  AuthTokenPayload,
   AuthUser,
   LoginResponse,
   MeResponse,
@@ -32,9 +33,7 @@ export const getMeApi = async (): Promise<MeResponse> => {
   return response.data;
 };
 
-/** Baca user yang di-persist saat login, agar sesi bertahan setelah reload. */
-export const readStoredUser = (): AuthUser | null => {
-  const raw = localStorage.getItem(USER_STORAGE_KEY);
+const parseStoredUser = (raw: string | null): AuthUser | null => {
   if (!raw) return null;
   try {
     return JSON.parse(raw) as AuthUser;
@@ -43,9 +42,68 @@ export const readStoredUser = (): AuthUser | null => {
   }
 };
 
+/**
+ * Baca user yang di-persist saat login. Prioritas sessionStorage (memory per
+ * tab, mengikuti referensi); localStorage hanya fallback untuk sesi lama.
+ */
+export const readStoredUser = (): AuthUser | null => {
+  try {
+    const fromSession = parseStoredUser(sessionStorage.getItem(USER_STORAGE_KEY));
+    if (fromSession) return fromSession;
+  } catch {
+    // Storage dapat diblokir; lanjut ke fallback legacy.
+  }
+
+  try {
+    return parseStoredUser(localStorage.getItem(USER_STORAGE_KEY));
+  } catch {
+    return null;
+  }
+};
+
+/** Simpan user sebagai memory per tab; bersihkan salinan legacy di localStorage. */
+export const persistUser = (user: AuthUser): void => {
+  try {
+    sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    localStorage.removeItem(USER_STORAGE_KEY);
+  } catch {
+    // Abaikan kegagalan storage; state React tetap memegang user.
+  }
+};
+
 export const persistAuth = (token: string, user: AuthUser): void => {
   localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+  try {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Token utama tetap di localStorage.
+  }
+  persistUser(user);
+};
+
+/**
+ * Normalisasi payload `GET /auth/me` (klaim JWT) menjadi `AuthUser`.
+ * Field yang tidak ada di token (mis. `jabatan`) diambil dari cache hanya
+ * bila cache tersebut milik user yang sama.
+ */
+export const normalizeUserFromMe = (
+  me: AuthTokenPayload,
+  cached: AuthUser | null
+): AuthUser => {
+  const roleId = Number(me.roleId ?? me.role_id);
+  const cachedMatches = cached?.id === me.userId;
+
+  return {
+    id: me.userId,
+    username: me.username,
+    nama: me.nama,
+    jabatan: cachedMatches ? cached.jabatan ?? null : null,
+    roleId,
+    role_id: roleId,
+    roleName: me.roleName,
+    kdUnit: me.kdUnit ?? null,
+    isNationalAccess: me.isNationalAccess === true,
+  };
 };
 
 export const logoutUser = (): void => {

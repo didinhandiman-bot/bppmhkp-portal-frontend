@@ -7,7 +7,9 @@ import {
   fetchTopProductsByDestination,
   fetchUptBreakdown,
 } from '../../services/smkhpService';
+import { useAuth } from '../../hooks/useAuth';
 import { getApiMessage, type ApiErrorResponse } from '../../types/api';
+import { isNationalUser, resolveUptFilter } from '../../utils/uptScope';
 import type {
   MatrixDestinationRow,
   MatrixProductRow,
@@ -59,10 +61,13 @@ const PeriodeBadge: React.FC<{ periode?: Periode; previous?: Periode }> = ({
  */
 export const SmkhpView: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const nationalAccess = isNationalUser(user);
 
   const [uptOptions, setUptOptions] = useState<UptOption[]>([]);
   const [uptBreakdown, setUptBreakdown] = useState<UptBreakdownRow[]>([]);
   const [kdUpt, setKdUpt] = useState<string>('');
+  const scopedUpt = resolveUptFilter(user, kdUpt) ?? '';
   const [tahun, setTahun] = useState<string>('');
   const [bulan, setBulan] = useState<string>('');
   const [mode, setMode] = useState<MatrixMode>('produk-per-negara');
@@ -81,11 +86,11 @@ export const SmkhpView: React.FC = () => {
 
   const buildFilters = useCallback((): SmkhpFilters => {
     const filters: SmkhpFilters = {};
-    if (kdUpt) filters.kdUpt = kdUpt;
+    if (scopedUpt) filters.kdUpt = scopedUpt;
     if (tahun) filters.tahun = tahun;
     if (bulan) filters.bulan = bulan;
     return filters;
-  }, [kdUpt, tahun, bulan]);
+  }, [scopedUpt, tahun, bulan]);
 
   // Opsi dropdown diambil dari master: tidak ikut ter-filter tahun/bulan/UPT,
   // sehingga daftar UPT tetap lengkap meski periode tertentu belum ada data.
@@ -197,26 +202,42 @@ export const SmkhpView: React.FC = () => {
       <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="lg:col-span-2">
-            <label
-              htmlFor="upt"
-              className="block text-sm font-medium text-slate-700 mb-1"
-            >
-              UPT
-            </label>
-            <select
-              id="upt"
-              value={kdUpt}
-              onChange={(e) => setKdUpt(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 outline-none bg-white"
-            >
-              <option value="">Semua UPT ({uptOptions.length})</option>
-              {uptOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.value} — {option.label}
-                  {option.kota ? ` (${option.kota})` : ''}
-                </option>
-              ))}
-            </select>
+            {nationalAccess ? (
+              <>
+                <label
+                  htmlFor="upt"
+                  className="block text-sm font-medium text-slate-700 mb-1"
+                >
+                  UPT
+                </label>
+                <select
+                  id="upt"
+                  value={kdUpt}
+                  onChange={(e) => setKdUpt(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-600 outline-none bg-white"
+                >
+                  <option value="">Semua UPT ({uptOptions.length})</option>
+                  {uptOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.value} — {option.label}
+                      {option.kota ? ` (${option.kota})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : (
+              <>
+                <span className="block text-sm font-medium text-slate-700 mb-1">UPT</span>
+                <span className="inline-flex h-[38px] w-full items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-600">
+                  {scopedUpt
+                    ? `${scopedUpt} — ${
+                        uptOptions.find((option) => option.value === scopedUpt)?.label ??
+                        'UPT akun'
+                      }`
+                    : 'UPT akun'}
+                </span>
+              </>
+            )}
           </div>
 
           <div>

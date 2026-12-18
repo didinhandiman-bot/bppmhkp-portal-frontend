@@ -9,6 +9,7 @@ import DashboardUptBars from '../components/dashboard/DashboardUptBars';
 import { fetchDashboardOverview } from '../services/dashboardService';
 import { fetchMasterUptOptions } from '../services/smkhpService';
 import { useAuth } from '../hooks/useAuth';
+import { isNationalUser, resolveUptFilter } from '../utils/uptScope';
 import type { DashboardDatePreset, DashboardOverview } from '../types/dashboard';
 import type { UptOption } from '../types/upt';
 
@@ -62,8 +63,8 @@ export const DashboardPage: React.FC = () => {
   const defaultRange = useMemo(() => createDefaultRange(), []);
   const [preset, setPreset] = useState<DashboardDatePreset>('ytd');
   const [selectedUpt, setUptId] = useState<string>('');
-  const nationalAccess = user?.isNationalAccess === true;
-  const uptId = nationalAccess ? selectedUpt : user?.kdUnit ?? '';
+  const nationalAccess = isNationalUser(user);
+  const uptId = resolveUptFilter(user, selectedUpt) ?? '';
   const [customStart, setCustomStart] = useState<string>(defaultRange.startDate);
   const [customEnd, setCustomEnd] = useState<string>(defaultRange.endDate);
 

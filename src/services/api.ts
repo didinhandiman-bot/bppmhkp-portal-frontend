@@ -114,11 +114,15 @@ const withAuthInterceptors = (instance: AxiosInstance): AxiosInstance => {
       // sesi kedaluwarsa. Membersihkan token di sini akan membuang kredensial
       // yang barusan diketik user sebelum pesan errornya sempat tampil.
       const isAuthExempt = AUTH_EXEMPT_URLS.some((path) => url.includes(path));
+      // `/me` dipanggil saat boot, termasuk ketika user membuka halaman publik.
+      // Kegagalannya cukup membersihkan state; redirect ke login diserahkan ke
+      // ProtectedRoute agar landing/login tidak terlempar paksa.
+      const isSessionProbe = url.split('?')[0].endsWith('/me');
 
       if (isAuthenticationFailure(status, body) && !isAuthExempt) {
         clearAuthState();
 
-        if (!window.location.pathname.startsWith(LOGIN_ROUTE)) {
+        if (!isSessionProbe && !window.location.pathname.startsWith(LOGIN_ROUTE)) {
           window.location.replace(LOGIN_ROUTE);
         }
       }

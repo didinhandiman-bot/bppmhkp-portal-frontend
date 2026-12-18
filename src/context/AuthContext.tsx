@@ -1,19 +1,75 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthContext, type AuthContextValue } from './auth';
 import {
+  getMeApi,
   hasToken,
   loginApi,
   logoutUser,
+  normalizeUserFromMe,
   persistAuth,
+  persistUser,
   readStoredUser,
 } from '../services/authService';
-import type { AuthUser } from '../types/api';
-import { isApiSuccess } from '../types/api';
-import { ACCESS_DENIED_MESSAGE, hasAllowedRole, readRoleId } from '../types/auth';
+import { isApiSuccess, type AuthUser } from '../types/api';
+import {
+  ACCESS_DENIED_MESSAGE,
+  ACCESS_INVALID_UPT_MESSAGE,
+  hasAllowedRole,
+  readRoleId,
+} from '../types/auth';
+import { hasValidUptScope } from '../utils/uptScope';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<AuthUser | null>(readStoredUser);
   const [isLoading, setIsLoading] = useState(false);
+  const [isInitializing, setIsInitializing] = useState<boolean>(() => hasToken());
+
+  /**
+   * Penanda urutan validasi. Login/logout menaikkan nilai ini agar respons
+   * `/me` yang masih berjalan tidak menimpa state yang lebih baru.
+   */
+  const validationSeq = useRef(0);
+
+  useEffect(() => {
+    if (!hasToken()) return;
+
+    let cancelled = false;
+    const seq = validationSeq.current;
+
+    void (async () => {
+      try {
+        const res = await getMeApi();
+        if (cancelled || seq !== validationSeq.current) return;
+
+        if (
+          !isApiSuccess(res) ||
+          !res.data ||
+          !hasAllowedRole(res.data) ||
+          !hasValidUptScope(res.data)
+        ) {
+          logoutUser();
+          setUser(null);
+          return;
+        }
+
+        const nextUser = normalizeUserFromMe(res.data, readStoredUser());
+        persistUser(nextUser);
+        setUser(nextUser);
+      } catch {
+        if (cancelled || seq !== validationSeq.current) return;
+        logoutUser();
+        setUser(null);
+      } finally {
+        if (!cancelled && seq === validationSeq.current) {
+          setIsInitializing(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = useCallback(async (username: string, password: string): Promise<AuthUser> => {
     setIsLoading(true);
@@ -27,16 +83,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error(res.message || 'Login gagal');
       }
 
-      // Gate roleLapisan kedua, setelah backend. Backend sebenarnya sudah
-      // menolak role di luar [1, 2] dengan 403;pemeriksaan ini menangkap
+      // Gate role lapisan kedua, setelah backend. Backend sebenarnya sudah
+      // menolak role di luar [1, 2] dengan 403; pemeriksaan ini menangkap
       // kasus di mana backend lolos (mis. versi backend lama belum di-deploy)
-      // sehingga tidak ada user(role 3) yang sampai ke state tanpa diIzinkan.
+      // sehingga tidak ada user role lain yang sampai ke state tanpa diizinkan.
       if (!hasAllowedRole(res.data.user)) {
         throw new Error(ACCESS_DENIED_MESSAGE);
       }
 
+      if (!hasValidUptScope(res.data.user)) {
+        throw new Error(ACCESS_INVALID_UPT_MESSAGE);
+      }
+
+      // Batalkan hasil probe `/me` lama; sesi baru sudah tervalidasi login.
+      validationSeq.current += 1;
+
       persistAuth(res.data.token, res.data.user);
       setUser(res.data.user);
+      setIsInitializing(false);
 
       return res.data.user;
     } finally {
@@ -45,8 +109,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(() => {
+    validationSeq.current += 1;
     logoutUser();
     setUser(null);
+    setIsInitializing(false);
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -58,10 +124,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isAuthorized: hasAllowedRole(user),
       roleId: readRoleId(user),
       isLoading,
+      isInitializing,
       login,
       logout,
     }),
-    [user, isLoading, login, logout]
+    [user, isLoading, isInitializing, login, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

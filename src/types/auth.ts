@@ -25,6 +25,10 @@ export const ROLE_LABELS: Record<AllowedRole, string> = {
 export const ACCESS_DENIED_MESSAGE =
   'Akses ditolak: Hanya role 1 dan 2 yang diizinkan masuk.';
 
+/** Pesan bila akun non-nasional tidak memiliki kode UPT yang valid. */
+export const ACCESS_INVALID_UPT_MESSAGE =
+  'Akses ditolak: Akun belum memiliki kode UPT yang valid.';
+
 /**
  * Baca role user secara tahan banting.
  *

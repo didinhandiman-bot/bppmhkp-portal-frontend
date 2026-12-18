@@ -2,6 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import SelectField from '../common/SelectField';
 import type { SpdiFilterParams } from '../../types/spdi';
 import type { UptOption } from '../../types/upt';
+import { normalizeKdUpt } from '../../utils/uptCode';
 
 /** Opsi dropdown sederhana (kode + label). */
 export interface SpdiProvinsiOption {
@@ -21,6 +22,10 @@ export interface SpdiFilterBarProps {
   tahunOptions: number[];
   /** Tampilkan penanda "memuat ulang" tanpa mematikan kontrol. */
   isFetching?: boolean;
+  /** False untuk non-nasional: kontrol UPT dikunci ke UPT akun. */
+  allowNational?: boolean;
+  /** Kode UPT efektif dari scope auth. */
+  scopedUpt?: string;
 }
 
 /**
@@ -40,10 +45,17 @@ export default function SpdiFilterBar({
   provinsiOptions,
   tahunOptions,
   isFetching = false,
+  allowNational = true,
+  scopedUpt = '',
 }: SpdiFilterBarProps) {
   const update = (patch: Partial<SpdiFilterParams>) => {
     onFilterChange({ ...filters, ...patch, page: 1 });
   };
+
+  const scopedUptCode = normalizeKdUpt(scopedUpt) ?? '';
+  const lockedUptLabel =
+    uptOptions.find((option) => option.value === scopedUptCode)?.label ??
+    (scopedUptCode || 'UPT akun');
 
   const handleReset = () => {
     onFilterChange({
@@ -62,19 +74,30 @@ export default function SpdiFilterBar({
       className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
     >
       <div className="flex flex-wrap items-end gap-3">
-        <SelectField
-          idPrefix="spdi"
-          label="UPT"
-          value={filters.kdUpt ?? ''}
-          onChange={(value) => update({ kdUpt: value })}
-          isBusy={isLoadingUpt}
-          className="min-w-[16rem]"
-          options={[
-            { value: '', label: 'Semua UPT' },
-            // `UptOption.value` sudah `KD_UNIT` kanonik dari master, mis. `15.0`.
-            ...uptOptions.map((option) => ({ value: option.value, label: option.label })),
-          ]}
-        />
+        {allowNational ? (
+          <SelectField
+            idPrefix="spdi"
+            label="UPT"
+            value={filters.kdUpt ?? ''}
+            onChange={(value) => update({ kdUpt: value })}
+            isBusy={isLoadingUpt}
+            className="min-w-[16rem]"
+            options={[
+              { value: '', label: 'Semua UPT' },
+              // `UptOption.value` sudah `KD_UNIT` kanonik dari master, mis. `15.0`.
+              ...uptOptions.map((option) => ({ value: option.value, label: option.label })),
+            ]}
+          />
+        ) : (
+          <div className="flex min-w-[16rem] flex-col gap-1.5">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              UPT
+            </span>
+            <span className="inline-flex h-[38px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-600">
+              {isLoadingUpt ? 'Memuat UPT…' : lockedUptLabel}
+            </span>
+          </div>
+        )}
 
         <SelectField
           idPrefix="spdi"

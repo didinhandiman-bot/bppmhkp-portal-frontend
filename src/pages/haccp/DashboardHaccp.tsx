@@ -6,9 +6,11 @@ import HaccpTable from '../../components/haccp/HaccpTable';
 import HaccpTopBars from '../../components/haccp/HaccpTopBars';
 import HaccpTrendChart from '../../components/haccp/HaccpTrendChart';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useAuth } from '../../hooks/useAuth';
 import { getHaccpCharts, getHaccpKpi, getHaccpTable } from '../../services/haccpService';
 import { fetchMasterUptOptions } from '../../services/smkhpService';
 import { HACCP_KOSONG } from '../../types/haccp';
+import { isNationalUser, resolveUptFilter } from '../../utils/uptScope';
 import type {
   HaccpChartsData,
   HaccpFilterParams,
@@ -79,6 +81,8 @@ interface HaccpDashboardState {
  * sisi backend, sehingga lima grafik tetap cukup satu request.
  */
 export const DashboardHaccp: React.FC = () => {
+  const { user } = useAuth();
+  const nationalAccess = isNationalUser(user);
   const defaultRange = useMemo(() => createDefaultRange(), []);
   const [filters, setFilters] = useState<HaccpFilterParams>(createInitialFilters);
   const [uptOptions, setUptOptions] = useState<UptOption[]>([]);
@@ -91,6 +95,7 @@ export const DashboardHaccp: React.FC = () => {
    */
   const debouncedSearch = useDebounce(filters.search ?? '', SEARCH_DEBOUNCE_MS);
   const searchForApi = (filters.search ?? '').trim() === '' ? '' : debouncedSearch.trim();
+  const scopedUpt = resolveUptFilter(user, filters.kdUpt);
 
   /** Filter bersih yang dikirim ke service: nilai kosong dibuang seluruhnya. */
   const effectiveFilters = useMemo<HaccpFilterParams>(() => {
@@ -100,7 +105,7 @@ export const DashboardHaccp: React.FC = () => {
     };
     if (filters.startDate) result.startDate = filters.startDate;
     if (filters.endDate) result.endDate = filters.endDate;
-    if (filters.kdUpt) result.kdUpt = filters.kdUpt;
+    if (scopedUpt) result.kdUpt = scopedUpt;
     if (filters.grade) result.grade = filters.grade;
     if (filters.statusSert) result.statusSert = filters.statusSert;
     if (searchForApi !== '') result.search = searchForApi;
@@ -108,7 +113,7 @@ export const DashboardHaccp: React.FC = () => {
   }, [
     filters.startDate,
     filters.endDate,
-    filters.kdUpt,
+    scopedUpt,
     filters.grade,
     filters.statusSert,
     filters.page,
@@ -266,6 +271,8 @@ export const DashboardHaccp: React.FC = () => {
         onFilterChange={setFilters}
         uptOptions={uptOptions}
         isLoadingUpt={uptOptions.length === 0 && uptError === null}
+        allowNational={nationalAccess}
+        scopedUpt={scopedUpt}
         gradeOptions={gradeOptions}
         defaultRange={defaultRange}
         isFetching={isRefetching}
@@ -384,11 +391,10 @@ export const DashboardHaccp: React.FC = () => {
               { label: 'Selesai', value: filters.endDate || '-' },
               {
                 label: 'UPT',
-                value:
-                  filters.kdUpt === '' || filters.kdUpt === undefined
-                    ? 'Semua UPT'
-                    : (uptOptions.find((option) => option.value === filters.kdUpt)?.label ??
-                      filters.kdUpt),
+                value: effectiveFilters.kdUpt
+                  ? (uptOptions.find((option) => option.value === effectiveFilters.kdUpt)?.label ??
+                    effectiveFilters.kdUpt)
+                  : 'Semua UPT',
               },
               { label: 'Grade', value: filters.grade === '' || filters.grade === undefined ? 'Semua Grade' : `Grade ${filters.grade}` },
               {

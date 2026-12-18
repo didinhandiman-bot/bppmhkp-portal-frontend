@@ -8,10 +8,12 @@ import SpdiTable from '../../components/spdi/SpdiTable';
 import SpdiTrendChart from '../../components/spdi/SpdiTrendChart';
 import SpdiUptComboChart from '../../components/spdi/SpdiUptComboChart';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useAuth } from '../../hooks/useAuth';
 import { getSpdiDashboard, getSpdiList } from '../../services/spdiService';
 import { fetchMasterUptOptions } from '../../services/smkhpService';
 import { PROVINSI_OPSI } from '../../utils/provinsi';
 import { toErrorMessage } from '../../utils/errors';
+import { isNationalUser, resolveUptFilter } from '../../utils/uptScope';
 import type {
   SpdiDashboardData,
   SpdiFilterParams,
@@ -75,6 +77,8 @@ interface ListSpdiState {
  * `{ success, message, data, meta }`.
  */
 export const DashboardSpdi: React.FC = () => {
+  const { user } = useAuth();
+  const nationalAccess = isNationalUser(user);
   const [filters, setFilters] = useState<SpdiFilterParams>(createInitialFilters);
   const [uptOptions, setUptOptions] = useState<UptOption[]>([]);
   const [uptError, setUptError] = useState<string | null>(null);
@@ -85,12 +89,14 @@ export const DashboardSpdi: React.FC = () => {
    */
   const debouncedSearch = useDebounce(filters.search ?? '', SEARCH_DEBOUNCE_MS);
   const searchForApi = (filters.search ?? '').trim() === '' ? '' : debouncedSearch.trim();
+  const scopedUpt = resolveUptFilter(user, filters.kdUpt) ?? '';
 
   /** Dinaikkan saat "Coba Lagi" agar refetch pada filter yang sama. */
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
-  const dashboardKey = dashboardKeyOf(filters, reloadNonce);
-  const listKey = listKeyOf(filters, searchForApi, reloadNonce);
+  const scopedFilters: SpdiFilterParams = { ...filters, kdUpt: scopedUpt };
+  const dashboardKey = dashboardKeyOf(scopedFilters, reloadNonce);
+  const listKey = listKeyOf(scopedFilters, searchForApi, reloadNonce);
 
   const [dashState, setDashState] = useState<DashboardSpdiState | null>(null);
   const [listState, setListState] = useState<ListSpdiState | null>(null);
@@ -125,7 +131,7 @@ export const DashboardSpdi: React.FC = () => {
   useEffect(() => {
     const requestId = ++dashSeq.current;
     const activeFilters: SpdiFilterParams = {
-      kdUpt: filters.kdUpt,
+      kdUpt: scopedUpt,
       kdProvinsi: filters.kdProvinsi,
       tahun: filters.tahun,
     };
@@ -144,12 +150,12 @@ export const DashboardSpdi: React.FC = () => {
         });
       }
     })();
-  }, [dashboardKey, filters.kdUpt, filters.kdProvinsi, filters.tahun]);
+  }, [dashboardKey, filters.kdProvinsi, filters.tahun, scopedUpt]);
 
   useEffect(() => {
     const requestId = ++listSeq.current;
     const activeFilters: SpdiFilterParams = {
-      kdUpt: filters.kdUpt,
+      kdUpt: scopedUpt,
       kdProvinsi: filters.kdProvinsi,
       tahun: filters.tahun,
       page: filters.page ?? 1,
@@ -173,7 +179,7 @@ export const DashboardSpdi: React.FC = () => {
     })();
   }, [
     listKey,
-    filters.kdUpt,
+    scopedUpt,
     filters.kdProvinsi,
     filters.tahun,
     filters.page,
@@ -239,6 +245,8 @@ export const DashboardSpdi: React.FC = () => {
         onFilterChange={setFilters}
         uptOptions={uptOptions}
         isLoadingUpt={uptOptions.length === 0 && uptError === null}
+        allowNational={nationalAccess}
+        scopedUpt={scopedUpt}
         provinsiOptions={PROVINSI_OPSI}
         tahunOptions={TAHUN_OPSI}
         isFetching={isRefetching || (isListLoading && listState !== null)}

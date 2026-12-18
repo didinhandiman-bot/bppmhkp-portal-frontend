@@ -16,6 +16,10 @@ interface FilterBarProps {
   onFilterChange: (newFilters: FilterParams) => void;
   /** Menandai sedang ada proses pengambilan data (untuk indikator halus). */
   isFetching?: boolean;
+  /** False untuk non-nasional: tidak ada pilihan "Semua UPT". */
+  allowNational?: boolean;
+  /** Kode UPT efektif dari scope auth (untuk label saat kontrol dikunci). */
+  scopedUpt?: string;
 }
 
 const dateInputClass =
@@ -41,12 +45,19 @@ const selectStyle = {
  * Nilai kosong direpresentasikan sebagai string kosong pada kontrol, lalu
  * dihapus saat diteruskan ke pemanggil.
  */
-export default function FilterBar({ filters, onFilterChange, isFetching = false }: FilterBarProps) {
+export default function FilterBar({
+  filters,
+  onFilterChange,
+  isFetching = false,
+  allowNational = true,
+  scopedUpt = '',
+}: FilterBarProps) {
   const defaultRange = getDefaultDateRange();
 
   const startDate = filters.startDate ?? '';
   const endDate = filters.endDate ?? '';
   const kdUpt = normalizeKdUpt(filters.kd_upt) ?? '';
+  const scopedUptCode = normalizeKdUpt(scopedUpt) ?? '';
   const search = filters.search ?? '';
 
   const [uptOptions, setUptOptions] = useState<UptOption[]>([]);
@@ -77,20 +88,25 @@ export default function FilterBar({ filters, onFilterChange, isFetching = false 
 
   const hasActiveFilter =
     search.trim() !== '' ||
-    kdUpt !== '' ||
+    (allowNational && kdUpt !== '') ||
     startDate !== defaultRange.startDate ||
     endDate !== defaultRange.endDate;
 
   /** Memancarkan filter baru dengan membersihkan nilai kosong. */
   function emit(next: Partial<FilterParams>): void {
     const merged: FilterParams = { ...filters, ...next };
-    // Kode legacy (`01.0` / `01.00`) dinormalkan ke kode primer `15.0` agar
-    // selalu cocok dengan `value` opsi dropdown dari master UPT.
-    merged.kd_upt = normalizeKdUpt(merged.kd_upt);
+    if (allowNational) {
+      // Kode legacy (`01.0` / `01.00`) dinormalkan ke kode primer `15.0` agar
+      // selalu cocok dengan `value` opsi dropdown dari master UPT.
+      merged.kd_upt = normalizeKdUpt(merged.kd_upt);
+      if (!merged.kd_upt) delete merged.kd_upt;
+    } else {
+      // Scope non-nasional selalu diinjeksi dari auth, bukan dari state UI.
+      delete merged.kd_upt;
+    }
 
     if (!merged.startDate) delete merged.startDate;
     if (!merged.endDate) delete merged.endDate;
-    if (!merged.kd_upt) delete merged.kd_upt;
     if (!merged.search || merged.search.trim() === '') delete merged.search;
     else merged.search = merged.search.trim();
 
@@ -103,6 +119,9 @@ export default function FilterBar({ filters, onFilterChange, isFetching = false 
   }
 
   const activeUptLabel = uptOptions.find((option) => option.value === kdUpt)?.label ?? kdUpt;
+  const lockedUptLabel =
+    uptOptions.find((option) => option.value === scopedUptCode)?.label ??
+    (scopedUptCode || 'UPT akun');
 
   return (
     <section
@@ -137,30 +156,44 @@ export default function FilterBar({ filters, onFilterChange, isFetching = false 
             </div>
           </label>
 
-          {/* Dropdown UPT */}
-          <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-            <span className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              UPT
-              {isLoadingUpt ? (
-                <Loader2 className="h-3 w-3 animate-spin text-blue-600" aria-hidden="true" />
-              ) : null}
-            </span>
-            <select
-              value={kdUpt}
-              onChange={(event) => emit({ kd_upt: event.target.value })}
-              className={selectClass}
-              style={selectStyle}
-              aria-label="Filter UPT"
-              disabled={isLoadingUpt}
-            >
-              <option value="">{isLoadingUpt ? 'Memuat UPT…' : 'Semua UPT'}</option>
-              {uptOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* Dropdown UPT — non-nasional hanya melihat UPT akun (tanpa "Semua UPT") */}
+          {allowNational ? (
+            <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+              <span className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                UPT
+                {isLoadingUpt ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-blue-600" aria-hidden="true" />
+                ) : null}
+              </span>
+              <select
+                value={kdUpt}
+                onChange={(event) => emit({ kd_upt: event.target.value })}
+                className={selectClass}
+                style={selectStyle}
+                aria-label="Filter UPT"
+                disabled={isLoadingUpt}
+              >
+                <option value="">{isLoadingUpt ? 'Memuat UPT…' : 'Semua UPT'}</option>
+                {uptOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                UPT
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
+                {isLoadingUpt ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-blue-600" aria-hidden="true" />
+                ) : null}
+                {isLoadingUpt ? 'Memuat UPT…' : lockedUptLabel}
+              </span>
+            </div>
+          )}
 
           {/* Input Pencarian */}
           <div className="relative sm:min-w-[260px]">
@@ -211,7 +244,7 @@ export default function FilterBar({ filters, onFilterChange, isFetching = false 
               {startDate || '…'} s/d {endDate || '…'}
             </span>
           ) : null}
-          {kdUpt ? (
+          {allowNational && kdUpt ? (
             <span className="ml-1 font-medium text-slate-700">• UPT {activeUptLabel}</span>
           ) : null}
           {search.trim() ? (
