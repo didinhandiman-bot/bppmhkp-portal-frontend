@@ -62,7 +62,7 @@ export const DashboardLayout = () => {
                 <span className="text-[#F26522]">MHKP</span>
               </h2>
               <p className="mt-1 text-xs font-medium tracking-[0.31em] text-slate-300">
-                Portal Data
+                R e p o r t 
               </p>
             </div>
 
