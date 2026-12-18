@@ -6,13 +6,16 @@ import SkpTable from '../../components/skp/SkpTable';
 import SkpTopBars from '../../components/skp/SkpTopBars';
 import SkpTrendsChart from '../../components/skp/SkpTrendsChart';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useAuth } from '../../hooks/useAuth';
 import { deriveProvinsiOptions } from '../../utils/skpProvinsi';
+import { isNationalUser, resolveUptFilter } from '../../utils/uptScope';
 import {
   getSkpDistribution,
   getSkpList,
   getSkpSummary,
   getSkpTrends,
 } from '../../services/skpService';
+import { fetchMasterUptOptions } from '../../services/smkhpService';
 import type {
   SkpDistributionData,
   SkpFilterParams,
@@ -20,6 +23,7 @@ import type {
   SkpSummaryData,
   SkpTrendsData,
 } from '../../types/skp';
+import type { UptOption } from '../../types/upt';
 
 /** Jeda debounce pencarian tabel (ms). */
 const SEARCH_DEBOUNCE_MS = 400;
@@ -39,6 +43,7 @@ interface SkpDashboardState {
 function createInitialFilters(): SkpFilterParams {
   return {
     year: new Date().getFullYear(),
+    kdUpt: '',
     provinsiId: '',
     skalaUsaha: '',
     peringkat: '',
@@ -57,7 +62,11 @@ function createInitialFilters(): SkpFilterParams {
  * request terlama.
  */
 export const DashboardSkp: React.FC = () => {
+  const { user } = useAuth();
+  const nationalAccess = isNationalUser(user);
   const [filters, setFilters] = useState<SkpFilterParams>(createInitialFilters);
+  const [uptOptions, setUptOptions] = useState<UptOption[]>([]);
+  const [isLoadingUpt, setIsLoadingUpt] = useState<boolean>(true);
 
   /**
    * Pencarian didebounce supaya mengetik tidak memicu satu request per huruf.
@@ -66,6 +75,7 @@ export const DashboardSkp: React.FC = () => {
    */
   const debouncedSearch = useDebounce(filters.search ?? '', SEARCH_DEBOUNCE_MS);
   const searchForApi = (filters.search ?? '').trim() === '' ? '' : debouncedSearch;
+  const scopedUpt = resolveUptFilter(user, filters.kdUpt) ?? '';
 
   /** Filter bersih yang dikirim ke service: nilai kosong dibuang seluruhnya. */
   const effectiveFilters = useMemo<SkpFilterParams>(() => {
@@ -74,6 +84,7 @@ export const DashboardSkp: React.FC = () => {
       page: filters.page ?? 1,
       limit: filters.limit ?? 10,
     };
+    if (scopedUpt) result.kdUpt = scopedUpt;
     if (filters.provinsiId) result.provinsiId = filters.provinsiId;
     if (filters.skalaUsaha) result.skalaUsaha = filters.skalaUsaha;
     if (filters.peringkat) result.peringkat = filters.peringkat;
@@ -83,6 +94,7 @@ export const DashboardSkp: React.FC = () => {
     return result;
   }, [
     filters.year,
+    scopedUpt,
     filters.provinsiId,
     filters.skalaUsaha,
     filters.peringkat,
@@ -92,17 +104,39 @@ export const DashboardSkp: React.FC = () => {
     searchForApi,
   ]);
 
+  // Master UPT dimuat sekali; tidak bergantung filter apa pun.
+  useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const options = await fetchMasterUptOptions();
+        if (!cancelled) setUptOptions(options);
+      } catch {
+        if (!cancelled) setUptOptions([]);
+      } finally {
+        if (!cancelled) setIsLoadingUpt(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const [state, setState] = useState<SkpDashboardState | null>(null);
   /** Dinaikkan saat "Coba Lagi" agar refetch pada filter yang sama. */
   const [reloadNonce, setReloadNonce] = useState<number>(0);
   /** Penanda urutan request: respons lama tidak boleh menimpa respons baru. */
   const requestSeq = useRef<number>(0);
 
-  const requestKey = `${effectiveFilters.year ?? ''}|${effectiveFilters.provinsiId ?? ''}|${
-    effectiveFilters.skalaUsaha ?? ''
-  }|${effectiveFilters.peringkat ?? ''}|${effectiveFilters.status ?? 'semua'}|${
-    effectiveFilters.search ?? ''
-  }|${effectiveFilters.page ?? 1}|${effectiveFilters.limit ?? 10}|${reloadNonce}`;
+  const requestKey = `${effectiveFilters.year ?? ''}|${effectiveFilters.kdUpt ?? ''}|${
+    effectiveFilters.provinsiId ?? ''
+  }|${effectiveFilters.skalaUsaha ?? ''}|${effectiveFilters.peringkat ?? ''}|${
+    effectiveFilters.status ?? 'semua'
+  }|${effectiveFilters.search ?? ''}|${effectiveFilters.page ?? 1}|${
+    effectiveFilters.limit ?? 10
+  }|${reloadNonce}`;
 
   useEffect(() => {
     const requestId = ++requestSeq.current;
@@ -175,6 +209,10 @@ export const DashboardSkp: React.FC = () => {
       <SkpFilterBar
         filters={filters}
         onFilterChange={setFilters}
+        uptOptions={uptOptions}
+        isLoadingUpt={isLoadingUpt}
+        allowNational={nationalAccess}
+        scopedUpt={scopedUpt}
         provinsiOptions={provinsiOptions}
         isLoadingProvinsi={isLoading && provinsiOptions.length === 0}
         isFetching={isRefetching}

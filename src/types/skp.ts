@@ -18,6 +18,8 @@ export type SkpStatusFilter = 'semua' | 'aktif' | 'expired';
 export interface SkpFilterParams {
   /** Tahun data; default backend adalah tahun berjalan. */
   year?: number;
+  /** Kode UPT kanonik, mis. `15.0`. Dikirim sebagai `kd_upt`. */
+  kdUpt?: string;
   /** ID provinsi (bukan nama). Dikirim sebagai `provinsi_id`. */
   provinsiId?: string;
   /** Skala usaha; dikirim sebagai `skala_usaha`. */

@@ -6,10 +6,19 @@ import {
   type SkpFilterParams,
 } from '../../types/skp';
 import type { SkpProvinsiOption } from '../../utils/skpProvinsi';
+import type { UptOption } from '../../types/upt';
+import { normalizeKdUpt } from '../../utils/uptCode';
 
 export interface SkpFilterBarProps {
   filters: SkpFilterParams;
   onFilterChange: (next: SkpFilterParams) => void;
+  /** Opsi UPT dari master `GET /api/v1/options/upt`. */
+  uptOptions: UptOption[];
+  isLoadingUpt: boolean;
+  /** False untuk non-nasional: kontrol UPT dikunci ke UPT akun. */
+  allowNational?: boolean;
+  /** Kode UPT efektif dari scope auth. */
+  scopedUpt?: string;
   /** Opsi provinsi (id + nama) dari data tabel yang sudah dimuat. */
   provinsiOptions: SkpProvinsiOption[];
   isLoadingProvinsi: boolean;
@@ -28,6 +37,10 @@ export interface SkpFilterBarProps {
 export default function SkpFilterBar({
   filters,
   onFilterChange,
+  uptOptions,
+  isLoadingUpt,
+  allowNational = true,
+  scopedUpt = '',
   provinsiOptions,
   isLoadingProvinsi,
   isFetching = false,
@@ -35,12 +48,17 @@ export default function SkpFilterBar({
 }: SkpFilterBarProps) {
   const currentYear = new Date().getFullYear();
   const years = yearOptions ?? [currentYear, currentYear - 1, currentYear - 2];
+  const scopedUptCode = normalizeKdUpt(scopedUpt) ?? '';
+  const lockedUptLabel =
+    uptOptions.find((option) => option.value === scopedUptCode)?.label ??
+    (scopedUptCode || 'UPT akun');
 
   const update = (patch: Partial<SkpFilterParams>) => {
     onFilterChange({ ...filters, ...patch, page: 1 });
   };
 
   const hasActiveFilter =
+    (allowNational && (filters.kdUpt ?? '') !== '') ||
     (filters.provinsiId ?? '') !== '' ||
     (filters.skalaUsaha ?? '') !== '' ||
     (filters.peringkat ?? '') !== '' ||
@@ -49,6 +67,7 @@ export default function SkpFilterBar({
   const handleReset = () => {
     onFilterChange({
       year: currentYear,
+      kdUpt: '',
       provinsiId: '',
       skalaUsaha: '',
       peringkat: '',
@@ -71,6 +90,28 @@ export default function SkpFilterBar({
           onChange={(value) => update({ year: Number(value) })}
           options={years.map((year) => ({ value: String(year), label: String(year) }))}
         />
+
+        {allowNational ? (
+          <SkpSelect
+            label="UPT"
+            value={filters.kdUpt ?? ''}
+            onChange={(value) => update({ kdUpt: value })}
+            isBusy={isLoadingUpt}
+            options={[
+              { value: '', label: isLoadingUpt ? 'Memuat UPT…' : 'Semua UPT' },
+              ...uptOptions.map((option) => ({ value: option.value, label: option.label })),
+            ]}
+          />
+        ) : (
+          <div className="flex min-w-[9rem] flex-col gap-1.5">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              UPT
+            </span>
+            <span className="inline-flex h-[38px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-600">
+              {isLoadingUpt ? 'Memuat UPT…' : lockedUptLabel}
+            </span>
+          </div>
+        )}
 
         <SkpSelect
           label="Provinsi"

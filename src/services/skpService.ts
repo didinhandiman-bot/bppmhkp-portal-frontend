@@ -31,6 +31,9 @@ const toParams = (filters: SkpFilterParams = {}): Record<string, string | number
   if (typeof filters.year === 'number' && Number.isFinite(filters.year)) {
     params.year = filters.year;
   }
+  if (filters.kdUpt && filters.kdUpt.trim() !== '') {
+    params.kd_upt = filters.kdUpt.trim();
+  }
   if (filters.provinsiId && filters.provinsiId.trim() !== '') {
     params.provinsi_id = filters.provinsiId.trim();
   }
